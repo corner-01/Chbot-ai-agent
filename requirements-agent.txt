@@ -1,0 +1,9 @@
+-r requirements-web.txt
+
+# Model providers, web tools, Feishu and MCP
+requests>=2.32,<3
+lark-oapi>=1.7.3,<2
+ddgs>=9,<10
+langchain-ollama>=1,<2
+langchain-openai>=1,<2
+mcp>=1.12,<2

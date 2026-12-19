@@ -1,0 +1,5 @@
+-r requirements-agent.txt
+fakeredis>=2.26,<3
+langchain-text-splitters>=1.1,<2
+Pillow>=11,<14
+opencv-python-headless>=4.10,<6

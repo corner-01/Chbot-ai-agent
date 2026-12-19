@@ -1,0 +1,16 @@
+# Offline handbook, LangGraph, memory and FastAPI
+fastapi>=0.119,<1
+uvicorn>=0.31,<1
+pydantic>=2.11,<3
+PyYAML>=6.0.2,<7
+python-dotenv>=1.2,<2
+python-multipart>=0.0.20,<1
+httpx>=0.28,<1
+anyio>=4.6,<5
+numpy>=1.26,<3
+numexpr>=2.10,<3
+langgraph>=1.0,<2
+langchain-core>=1.6,<2
+redis>=8,<9
+
+langchain-text-splitters>=1.1,<2

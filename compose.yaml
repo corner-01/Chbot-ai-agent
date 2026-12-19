@@ -1,0 +1,42 @@
+name: chbot
+
+services:
+  app:
+    build: .
+    ports:
+      - "127.0.0.1:8000:8000"
+    environment:
+      CHBOT_MODE: demo
+      CHBOT_SYSTEM_PROMPT: "${CHBOT_SYSTEM_PROMPT:-}"
+      CHBOT_LOCAL_KNOWLEDGE: /srv/chbot/knowledge_data
+      CHBOT_SKILL_BLACKLIST: "${CHBOT_SKILL_BLACKLIST:-}"
+      CHBOT_TOOL_BLACKLIST: "${CHBOT_TOOL_BLACKLIST:-}"
+      CHBOT_BLOCKED_PHRASES: "${CHBOT_BLOCKED_PHRASES:-}"
+      CHBOT_SKILL_TOOLS: "${CHBOT_SKILL_TOOLS-retrieve,vision,calculator,time,search,weather}"
+      CHBOT_SKILL_POLICY: "${CHBOT_SKILL_POLICY:-}"
+      CHBOT_SKILL_ADMIN_KEY: ${CHBOT_SKILL_ADMIN_KEY:-}
+      CHBOT_REDIS_ENABLED: "true"
+      CHBOT_REDIS_URL: redis://redis:6379/0
+      CHBOT_WEB_PASSWORD: ${CHBOT_WEB_PASSWORD:-}
+      CHBOT_FEEDBACK_EXPORT_KEY: ${CHBOT_FEEDBACK_EXPORT_KEY:-}
+      CHBOT_API_KEY: ${CHBOT_API_KEY:-}
+    volumes:
+      - chbot-data:/srv/chbot/data
+      - ./knowledge_data:/srv/chbot/knowledge_data:ro
+      - ./local_skills:/srv/chbot/local_skills:ro
+    depends_on:
+      redis:
+        condition: service_healthy
+    init: true
+
+  redis:
+    image: redis:7.4-alpine
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  chbot-data:

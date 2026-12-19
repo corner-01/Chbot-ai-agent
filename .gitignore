@@ -1,0 +1,116 @@
+# Local configuration and credentials
+.env
+.env.*
+!.env.example
+
+# Editors and Python environments
+.vscode/
+.idea/
+.venv/
+venv/
+venv*/
+
+# Python caches, tests, and logs
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+web/node_modules/
+web/dist/
+web/test-results/
+web/playwright-report/
+*.tsbuildinfo
+coverage/
+node_modules/
+.playwright/
+# Everything produced or supplied at runtime is private.
+data/
+runtime/
+uploads/
+downloads/
+exports/
+backups/
+.runtime/
+.cache/
+.coverage
+htmlcov/
+*.log
+
+# Private skill extensions and policy
+local_skills/
+*.local.yaml
+
+# Local RAG/model runtime data
+*.db/
+milvus_data/
+milvus_db/
+models/
+knowledge_data/
+output/
+outputs/
+artifacts/
+logs/
+evaluations/
+merged-models/
+*.sqlite-wal
+*.sqlite-shm
+*.sqlite3-wal
+*.sqlite3-shm
+*.db
+*.db-*
+*.sqlite
+*.sqlite3
+*.gguf
+*.safetensors
+*.pt
+*.pth
+*.onnx
+
+# Private or bulky source documents
+*.pdf
+*.doc
+*.ppt
+*.pptx
+*.zip
+*.tar
+*.tar.gz
+*.7z
+*.jsonl
+*.csv
+*.tsv
+*.parquet
+*.arrow
+*.npy
+*.npz
+*.pem
+*.key
+*.p12
+*.pfx
+*.dump
+*.sql
+*.bak
+*.json
+!web/package.json
+!web/package-lock.json
+!web/tsconfig.json
+!web/.prettierrc.json
+*.docx
+*.xlsx
+*.xls
+
+# OS-generated files
+.DS_Store
+Thumbs.db
+
+# Local working files
+tmp/
+
+# Never publish private evaluations or generated reports.
+evaluation/results/
+evaluation/holdout/
+evaluation/answer_ab/
+evaluation/performance/
+evaluation/optuna/
+evaluation/multimodal/
+evaluation/public/
