@@ -33,10 +33,11 @@ class HandbookVectors:
 class Handbook:
     active_backend = "local-hybrid"
 
-    def __init__(self):
+    def __init__(self, folder=None):
         self.documents = []
         self.engine = None
-        folder = os.getenv("CHBOT_LOCAL_KNOWLEDGE", "").strip()
+        if folder is None:
+            folder = os.getenv("CHBOT_LOCAL_KNOWLEDGE", "").strip()
         if not folder:
             return
         from rag.knowledge_retriever import _load_knowledge_corpus

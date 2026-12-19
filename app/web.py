@@ -31,6 +31,7 @@ from app.conversations import Conversations
 from app.demo import Handbook
 from app.settings import env_bool, env_int, image_max_mib, vision_enabled
 from app.skills import SkillError
+from app.workspace import Selection, installed
 from memory.long_term import LongTermMemory
 
 DIST = Path(__file__).resolve().parents[1] / "web" / "dist"
@@ -151,12 +152,52 @@ def install_web(app, get_runtime, get_store, stream):
             can_upload = False
         return {
             "mode": "demo" if demo else "production",
+            "answerSource": runtime.workspaces.settings(_owner(token))["provider"] if demo else "",
             "threads": history.list_threads(_owner(token)),
             "vision": can_upload,
             "image_max_mib": image_max_mib(),
             "feedback": env_bool("CHBOT_FEEDBACK_ENABLED", True),
             "suggestions": [],
         }
+
+    def workspace():
+        runtime = get_runtime()
+        if not runtime.demo:
+            raise HTTPException(403, "生产模式由部署者管理模型和知识库。")
+        return runtime.workspaces
+
+    @router.get("/model")
+    def model(browser: Browser = current_browser):
+        return workspace().settings(browser.owner)
+
+    @router.get("/model/ollama")
+    def local_models(browser: Browser = current_browser):
+        workspace()
+        return {"models": installed()}
+
+    @router.post("/model/test")
+    def test_connection(options: Selection, browser: Browser = current_browser):
+        return workspace().configure(browser.owner, options, False)
+
+    @router.put("/model")
+    def apply_model(options: Selection, browser: Browser = current_browser):
+        return workspace().configure(browser.owner, options, True)
+
+    @router.get("/documents")
+    def documents(browser: Browser = current_browser):
+        manager = workspace()
+        with get_store().connection() as db:
+            return {"files": list(manager.documents(db, browser.owner))}
+
+    @router.post("/documents")
+    def upload_document(file: UploadFile, browser: Browser = current_browser):
+        return workspace().update(
+            get_store(), browser.owner, file.filename or "", file.file.read(131073)
+        )
+
+    @router.delete("/documents")
+    def delete_document(name: str, browser: Browser = current_browser):
+        return workspace().update(get_store(), browser.owner, name)
 
     @router.get("/threads/{thread_id}")
     def get_thread(thread_id: str, browser: Browser = current_browser):
@@ -256,7 +297,15 @@ def install_web(app, get_runtime, get_store, stream):
         except SkillError as exc:
             raise HTTPException(403, "当前策略不允许此检索") from exc
         if runtime.demo:
-            catalog = runtime.retriever or Handbook()
+            catalog = (
+                await run_in_threadpool(
+                    runtime.workspaces.lookup,
+                    get_store(),
+                    browser.owner,
+                    runtime.retriever,
+                )
+                or Handbook()
+            )
             docs = await run_in_threadpool(catalog.search, query)
         elif query:
             try:
@@ -270,10 +319,13 @@ def install_web(app, get_runtime, get_store, stream):
     @router.get("/status")
     def status(browser: Browser = current_browser):
         runtime = get_runtime()
+        selected = runtime.workspaces.client(browser.owner) if runtime.demo else None
         return {
             "backend": getattr(runtime.retriever, "active_backend", None),
             "memory": runtime.memory_status(),
-            "provider": "本地检索" if runtime.demo else os.getenv("CHBOT_PROVIDER", "ollama"),
+            "provider": selected.model
+            if selected
+            else ("本地检索" if runtime.demo else os.getenv("CHBOT_PROVIDER", "ollama")),
             "ttl": env_int("CHBOT_REDIS_TTL_SECONDS", 86400),
             "turns": env_int("CHBOT_HISTORY_TURNS", 10),
         }

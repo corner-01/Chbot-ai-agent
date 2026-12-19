@@ -352,7 +352,13 @@ export default function App() {
           <div className="topbar-tools">
             <button className="status-trigger" onClick={() => setPopup('status')} title="查看服务状态">
               <span className="status-dot" />
-              {boot.mode === 'demo' ? '本地模式' : '服务状态'}
+              {boot.mode !== 'demo'
+                ? '服务状态'
+                : boot.answerSource === 'openai'
+                  ? '云端 API'
+                  : boot.answerSource === 'ollama'
+                    ? 'Ollama'
+                    : '本地模式'}
               <ChevronDown size={14} />
             </button>
             <span className="separator" />
@@ -393,6 +399,8 @@ export default function App() {
       )}
       {popup === 'settings' && (
         <Settings
+          demo={boot.mode === 'demo'}
+          changed={(answerSource) => setBoot((old) => old && { ...old, answerSource })}
           close={() => setPopup(null)}
           theme={theme}
           setTheme={setTheme}

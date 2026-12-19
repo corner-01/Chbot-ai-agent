@@ -2,6 +2,7 @@ export type Thread = { id: string; title: string; updated_at: string }
 export type Suggestion = { label: string; query: string }
 export type Boot = {
   threads: Thread[]
+  answerSource?: string
   mode: 'demo' | 'production'
   feedback: boolean
   vision: boolean
@@ -93,6 +94,12 @@ export async function api<T>(
       : { body: JSON.stringify(body), headers: { 'Content-Type': 'application/json' } }),
   })
   return response.json()
+}
+
+export async function uploadDocument(file: File): Promise<{ files: string[] }> {
+  const data = new FormData()
+  data.append('file', file)
+  return (await checked('documents', { method: 'POST', body: data })).json()
 }
 
 export function safeLink(link?: string) {

@@ -10,6 +10,7 @@ import {
   Search,
   Trash2,
 } from 'lucide-react'
+import { Uploads } from './Workspace'
 import { api, safeLink } from './api'
 import type { Article, Memories, Prefs } from './api'
 import { Confirm, message, Modal } from './ui'
@@ -40,8 +41,17 @@ export function Knowledge({ demo, ask }: { demo: boolean; ask: (query: string) =
       <section className="library content-width">
         <h1>知识库</h1>
         <p className="subtitle">
-          {demo ? '仅检索已配置的本地资料。' : '输入关键词检索已接入的知识库。'}
+          {demo ? '上传资料后即可搜索，并在对话中提问。' : '输入关键词检索已接入的知识库。'}
         </p>
+        {demo && (
+          <Uploads
+            refresh={() => {
+              setQuery('')
+              setSearch({ q: '' })
+              setSelected(null)
+            }}
+          />
+        )}
         <form
           className="library-search search-wrap"
           onSubmit={(e) => {

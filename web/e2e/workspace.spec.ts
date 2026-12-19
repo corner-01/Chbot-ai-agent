@@ -98,3 +98,31 @@ test('blocked input is hidden in the answer and the thread title', async ({ page
   await expect(page.locator('.assistant-text')).toContainText('敏感信息')
   await expect(page.locator('body')).not.toContainText('打印API')
 })
+
+test('configure a model and index a private document', async ({ page }) => {
+  await page.goto('/')
+  const toggle = page.getByRole('button', { name: '打开侧栏' })
+  await expect(page.getByRole('heading', { name: 'chbot' })).toBeVisible()
+  if (await toggle.isVisible()) await toggle.click()
+  await page.getByRole('button', { name: '设置', exact: true }).click()
+  await page.getByRole('button', { name: '云端 API', exact: true }).click()
+  await expect(page.getByLabel('API Key')).toHaveAttribute('type', 'password')
+  await expect(page.getByRole('button', { name: '测试连接' })).toBeDisabled()
+  await page.getByRole('button', { name: '本地摘录', exact: true }).click()
+  await page.getByRole('button', { name: '使用本地摘录' }).click()
+  await expect(page.getByText('已应用，下一次提问生效。')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await nav(page, '知识库')
+  await page
+    .locator('input[type=file]')
+    .setInputFiles({
+      name: 'guide.md',
+      mimeType: 'text/markdown',
+      buffer: Buffer.from('月光图书馆每周五下午三点开放，欢迎到访。'),
+    })
+  await expect(page.getByText('已建立索引，现在可以提问。')).toBeVisible()
+  await expect(page.locator('.document-card')).toContainText('三点')
+  await page.getByRole('button', { name: '删除 guide.md' }).click()
+  await page.getByRole('button', { name: '确认删除' }).click()
+  await expect(page.getByText('尚未接入资料')).toBeVisible()
+})

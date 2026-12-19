@@ -69,6 +69,78 @@ class WebTests(unittest.TestCase):
         self.assertTrue(all(d["request_id"] == meta["request_id"] for _, d in events))
         return meta, "".join(d["delta"] for name, d in events if name == "delta"), events
 
+    def test_workspace_upload_model_switch_and_isolation(self):
+        self.boot()
+
+        def upload(name, body):
+            return self.client.post("/api/documents", files={"file": (name, body)})
+
+        self.assertEqual(upload("../bad.txt", b"bad").status_code, 400)
+        self.assertEqual(upload("bad.txt", b"x" * 131073).status_code, 413)
+        self.assertEqual(upload("bad.json", b'{"some":"unknown"}').status_code, 400)
+        r = upload("guide.md", "# 月光图书馆开放时间\n月光图书馆每周五下午三点开放。".encode())
+        self.assertEqual(r.status_code, 200, r.text)
+        self.assertEqual(upload("guide.md", b"another file").status_code, 409)
+        query = "月光图书馆开放时间是什么？"
+        meta, answer, _ = self.ask(query)
+        self.assertIn("三点", answer)
+        self.assertEqual(self.client.get("/api/documents").json()["files"], ["guide.md"])
+        cloud = {
+            "provider": "openai",
+            "model": "test",
+            "base": "https://api.openai.com/v1",
+            "key": "sample_secret",
+            "consent": True,
+        }
+        with (
+            patch.dict(os.environ, {"CHBOT_WEB_API_BASES": cloud["base"]}),
+            patch("app.workspace.request_model") as mock,
+        ):
+            self.assertEqual(
+                self.client.put("/api/model", json={**cloud, "consent": False}).status_code, 400
+            )
+            self.assertEqual(
+                self.client.put(
+                    "/api/model", json={**cloud, "base": "http://127.0.0.1"}
+                ).status_code,
+                400,
+            )
+            mock.assert_not_called()
+            mock.return_value = {"choices": [{"message": {"content": "模型回答示例"}}]}
+            self.assertEqual(self.client.post("/api/model/test", json=cloud).status_code, 200)
+            self.assertNotIn("月光", str(mock.call_args))
+            self.assertEqual(self.client.get("/api/model").json()["provider"], "local")
+            saved = self.client.put("/api/model", json=cloud)
+            self.assertEqual(saved.status_code, 200, saved.text)
+            self.assertNotIn(cloud["key"], saved.text)
+            self.assertEqual(self.ask(query, meta["session_id"])[1], "模型回答示例")
+            self.assertIn("三点", str(mock.call_args))
+            self.assertEqual(
+                mock.call_args.kwargs["headers"]["Authorization"], "Bearer sample_secret"
+            )
+            other = TestClient(api.app, headers={"X-Chbot-Client": "web"})
+            self.boot(other)
+            self.assertEqual(other.get("/api/documents").json()["files"], [])
+            self.assertEqual(other.get("/api/model").json()["provider"], "local")
+            self.assertEqual(other.delete("/api/documents?name=guide.md").status_code, 404)
+            opts = {"provider": "ollama", "model": "local-model"}
+            mock.return_value = {"models": []}
+            self.assertEqual(self.client.put("/api/model", json=opts).status_code, 400)
+            self.assertEqual(self.client.get("/api/model").json()["provider"], "openai")
+            mock.side_effect = [
+                {"models": [{"name": "local-model"}]},
+                {"message": {"content": "ok"}},
+                {"message": {"content": "本地模型回答"}},
+            ]
+            self.assertEqual(self.client.put("/api/model", json=opts).status_code, 200)
+            self.assertEqual(self.ask(query)[1], "本地模型回答")
+            self.assertEqual(mock.call_args.kwargs["headers"], {})
+            self.assertEqual(
+                self.client.put("/api/model", json={"provider": "local"}).status_code, 200
+            )
+            self.assertIn("三点", self.ask(query)[1])
+        self.assertEqual(self.client.delete("/api/documents?name=guide.md").json()["files"], [])
+
     def test_brand_and_demo_do_not_require_model_or_private_data(self):
         boot = self.boot()
         self.assertEqual(boot["mode"], "demo")

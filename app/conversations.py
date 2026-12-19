@@ -14,6 +14,12 @@ CREATE TABLE IF NOT EXISTS web_sessions (
     owner TEXT PRIMARY KEY,
     expires INTEGER NOT NULL
 );
+CREATE TABLE IF NOT EXISTS web_documents (
+    owner TEXT NOT NULL REFERENCES web_sessions(owner),
+    name TEXT NOT NULL,
+    body TEXT NOT NULL,
+    PRIMARY KEY(owner, name)
+);
 CREATE TABLE IF NOT EXISTS web_threads (
     id TEXT PRIMARY KEY,
     owner TEXT NOT NULL REFERENCES web_sessions(owner),

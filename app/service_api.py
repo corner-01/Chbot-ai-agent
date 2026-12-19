@@ -51,6 +51,7 @@ from app.settings import env_int as _env_int
 from app.settings import image_max_mib, vision_enabled
 from app.skills import SkillError, SkillRegistry, valid_name
 from app.web import DIST, Browser, install_web
+from app.workspace import Workspaces
 from memory.long_term import LongTermMemory
 from memory.redis_history import RedisChatHistory, create_redis_client
 from rag.knowledge_retriever import get_knowledge_retriever
@@ -173,6 +174,7 @@ class ServiceRuntime:
 
     def __init__(self) -> None:
         self.demo = os.getenv("CHBOT_MODE", "production").lower() == "demo"
+        self.workspaces = Workspaces()
         self.skills = SkillRegistry()
         self.skill_calls: dict[str, int] = {}
         self.active_request_ids: set[str] = set()
@@ -251,8 +253,18 @@ class ServiceRuntime:
         try:
             async with lock, self._semaphore:
                 await self._initialize()
+                retriever, model = self.retriever, self.model
+                if self.demo and owner.startswith("browser:"):
+                    retriever = await run_in_threadpool(
+                        self.workspaces.lookup, feedback_store, owner, retriever
+                    )
+                    model = self.workspaces.client(owner) or model
                 bot = self._sessions.pop(session, None)
-                if bot is None or bot.knowledge_retriever is not self.retriever:
+                if (
+                    bot is None
+                    or bot.knowledge_retriever is not retriever
+                    or bot.chatmodel is not model
+                ):
                     # A later /retrieve can recover an unavailable index. Preserve the
                     # local fallback window even if Redis is still offline.
                     history = (
@@ -262,8 +274,8 @@ class ServiceRuntime:
                         session_id=session,
                         owner=owner,
                         history=history,
-                        retriever=self.retriever,
-                        model=self.model,
+                        retriever=retriever,
+                        model=model,
                         long_term=self.memory,
                         skills=self.skills,
                     )
@@ -279,6 +291,17 @@ class ServiceRuntime:
                         image=image,
                     )
                 finally:
+                    # Retain only history for private workspaces, never a replaced key or index.
+                    if self.demo and owner.startswith("browser:"):
+                        bot = Chatbot(
+                            session_id=session,
+                            owner=owner,
+                            history=bot.redis_memory,
+                            retriever=self.retriever,
+                            model=self.model,
+                            long_term=self.memory,
+                            skills=self.skills,
+                        )
                     self._sessions[session] = bot
                     while len(self._sessions) > self.max_sessions:
                         self._sessions.popitem(last=False)
@@ -542,7 +565,11 @@ async def health_ready() -> dict[str, Any]:
     if not ready:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail={"status": "not_ready", "checks": checks, "load_error": runtime.load_error},
+            detail={
+                "status": "not_ready",
+                "checks": checks,
+                "load_error": runtime.load_error,
+            },
         )
     return {"status": "ready", "checks": checks}
 
@@ -661,7 +688,12 @@ def _sse(event: str, request_id: str, **data) -> str:
 
 
 async def _stream_events(
-    request: Request, payload: ChatRequest, *, browser=None, new_thread=False, image=None
+    request: Request,
+    payload: ChatRequest,
+    *,
+    browser=None,
+    new_thread=False,
+    image=None,
 ):
     request_id = _request_id(request)
     yield _sse("meta", request_id, session_id=payload.session_id)
@@ -689,7 +721,14 @@ async def _stream_events(
                     exclude={"response", "sources", "citations"}, exclude_none=True
                 )
                 await send.send(
-                    ("done", {"status": response.status, "session_id": response.session_id, **info})
+                    (
+                        "done",
+                        {
+                            "status": response.status,
+                            "session_id": response.session_id,
+                            **info,
+                        },
+                    )
                 )
             except (anyio.BrokenResourceError, anyio.ClosedResourceError):
                 return

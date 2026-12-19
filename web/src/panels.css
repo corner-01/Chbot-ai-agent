@@ -563,3 +563,115 @@ textarea.field {
     height: 32px;
   }
 }
+
+.workspace-options,
+.upload-panel {
+  font-size: 14px;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+.workspace-options {
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 10px;
+}
+.workspace-options fieldset {
+  border: 0;
+  min-width: 0;
+  display: grid;
+  gap: 12px;
+  margin: 12px 0 0;
+  padding: 0;
+}
+.workspace-options .help-text {
+  margin: 0;
+}
+.workspace-title,
+.workspace-line,
+.workspace-file,
+.success-line {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.workspace-title,
+.upload-panel > .workspace-line {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.workspace-title small,
+.upload-panel p {
+  color: var(--muted);
+  font-size: 12px;
+}
+.provider-tabs {
+  display: flex;
+  background: var(--soft);
+  border-radius: 12px;
+  padding: 4px;
+}
+.provider-tabs button {
+  flex: 1;
+  padding: 8px 2px;
+  border-radius: 9px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.provider-tabs [aria-pressed='true'] {
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 1px 4px #08272920;
+  font-weight: 650;
+}
+.workspace-options .field {
+  display: block;
+  margin-top: 4px;
+  min-width: 0;
+  font-size: 14px;
+}
+.workspace-options .consent {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  color: var(--body);
+  font-size: 13px;
+}
+.consent input {
+  margin-top: 4px;
+  accent-color: #127963;
+}
+.workspace-line.end {
+  justify-content: flex-end;
+  flex-wrap: wrap;
+}
+.success-line,
+.workspace-options .red,
+.upload-panel .red {
+  margin-top: 10px;
+  font-size: 13px;
+}
+.success-line {
+  color: var(--ink);
+}
+.success-line svg {
+  color: #15997b;
+}
+.upload-panel {
+  padding: 17px 19px;
+  border-radius: 15px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  margin-top: 20px;
+}
+.upload-panel p {
+  margin-top: 4px;
+}
+.workspace-file {
+  border-top: 1px solid var(--line);
+  margin-top: 8px;
+  padding-top: 7px;
+}
+.workspace-file span {
+  flex: 1;
+  min-width: 0;
+}

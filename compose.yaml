@@ -7,6 +7,8 @@ services:
       - "127.0.0.1:8000:8000"
     environment:
       CHBOT_MODE: demo
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434}
+      CHBOT_WEB_API_BASES: "${CHBOT_WEB_API_BASES-https://api.openai.com/v1,https://api.deepseek.com}"
       CHBOT_SYSTEM_PROMPT: "${CHBOT_SYSTEM_PROMPT:-}"
       CHBOT_LOCAL_KNOWLEDGE: /srv/chbot/knowledge_data
       CHBOT_SKILL_BLACKLIST: "${CHBOT_SKILL_BLACKLIST:-}"
@@ -20,6 +22,8 @@ services:
       CHBOT_WEB_PASSWORD: ${CHBOT_WEB_PASSWORD:-}
       CHBOT_FEEDBACK_EXPORT_KEY: ${CHBOT_FEEDBACK_EXPORT_KEY:-}
       CHBOT_API_KEY: ${CHBOT_API_KEY:-}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     volumes:
       - chbot-data:/srv/chbot/data
       - ./knowledge_data:/srv/chbot/knowledge_data:ro

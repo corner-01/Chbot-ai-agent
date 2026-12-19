@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { LoaderCircle } from 'lucide-react'
+import { ModelSettings } from './Workspace'
 import { api } from './api'
 import type { Status } from './api'
 import { GitHub, message, Modal } from './ui'
@@ -49,7 +50,7 @@ export function StatusView({ demo, close }: { demo: boolean; close: () => void }
           </dl>
           <p className="help-text">
             {demo
-              ? '使用 BM25 和词频向量检索本地资料，无需下载模型。'
+              ? '知识库采用本地混合检索。在「设置」切换回答模型，在「知识库」上传资料。'
               : '回答可能由已配置的模型服务生成，请勿输入敏感信息。'}
           </p>
         </>
@@ -61,12 +62,16 @@ export function StatusView({ demo, close }: { demo: boolean; close: () => void }
 export type Theme = 'light' | 'dark' | 'system'
 
 export function Settings({
+  demo,
+  changed,
   theme,
   setTheme,
   useCtrl,
   setCtrl,
   close,
 }: {
+  demo: boolean
+  changed: (source: string) => void
   theme: Theme
   setTheme: (theme: Theme) => void
   useCtrl: boolean
@@ -74,7 +79,8 @@ export function Settings({
   close: () => void
 }) {
   return (
-    <Modal title="设置" close={close}>
+    <Modal title="设置" close={close} wide>
+      {demo && <ModelSettings changed={changed} />}
       <div className="settings-lines">
         <label>
           外观
