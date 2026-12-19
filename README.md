@@ -1,34 +1,33 @@
 # chbot
 
-可自行配置的开源全栈知识问答框架。默认知识库为空，不预设机构、角色、行业、手册或问答。未设置 `CHBOT_SYSTEM_PROMPT` 时不会向对话模型发送系统消息。
+chbot 是一个可在本地运行的开源全栈知识问答框架。你可以克隆仓库，在网页上提问，跟着代码看 LangGraph 如何选择检索或调用技能，以及 FastAPI 如何把回答和引用传回网页。
 
-![chbot](docs/images/desktop.png)
+**第一次运行无需填写 `.env`，也不需要 API 密钥或模型。** 安装依赖后就能打开网页、使用本地工具、查看对话历史。仓库不包含业务资料、预设身份、模型权重或服务凭据。知识库初始为空，想用自己的资料回答问题时再接入即可。
 
-## 框架组成
+[快速开始](#快速开始) · [接入第一份资料](#接入第一份资料) · [按需配置](#按需配置) · [源码导读](#源码导读)
 
-- React 与 FastAPI 通过 SSE 传输回答片段、引用和请求状态。
-- LangGraph 编排输入检查、技能选择、上下文恢复、检索、工具执行与拒答。
-- Hybrid RAG 支持 Milvus、BM25、加权 RRF、可选 BGE 重排、标识过滤与父块恢复。
-- LangGraph State、Redis TTL 和 SQLite 分别承载当前任务、短期会话和有证据的长期摘要。
-- SKILL.md 注册表按需读取技能。鉴权、黑名单和工具授权独立于模型提示。
-- 可选 OCR、视觉模型与 MCP 适配层。使用独立环境进行评测。
+![chbot 网页初始界面](docs/images/desktop.png)
 
 ## 快速开始
+
+在终端执行以下命令，进入项目根目录后选择一种启动方式。
 
 ```sh
 git clone https://github.com/corner-01/Chbot-ai-agent.git
 cd Chbot-ai-agent
 ```
 
-### 使用 Docker Compose
+### 方式一 · Docker Compose
+
+安装带 Compose 的 Docker 后运行以下命令。无需在宿主机单独安装 Python、Node.js 或 Redis。
 
 ```sh
 docker compose up --build
 ```
 
-打开 [http://127.0.0.1:8000](http://127.0.0.1:8000)。Compose 会启动网页、FastAPI 和 Redis。SQLite 数据保存在命名卷中。运行 `docker compose down` 可停止服务并保留该卷。
+Compose 会启动网页、FastAPI 和 Redis。SQLite 数据保存在命名卷中。运行 `docker compose down` 可停止服务并保留该卷。
 
-### 从源码运行
+### 方式二 · 从源码运行
 
 准备 Python 3.11–3.13 和 Node.js 22.12+。在项目根目录创建并激活虚拟环境。
 
@@ -55,18 +54,71 @@ npm --prefix web run build
 python main.py
 ```
 
-网页地址同上。源码启动默认在进程内保留短期会话，连接 Redis 的方法见下文。安装完成后，本地检索可以离线运行，无需模型、API 密钥或 GPU。
+源码启动默认用进程内存保存短期会话，SQLite 会自动创建。首次安装需要下载依赖，安装完成后本地模式可以离线使用。
 
-## 从空白项目开始
+### 确认启动成功
 
-复制 `.env.example` 为 `.env`。默认本地模式不加载任何资料。源码运行时，按需设置 `CHBOT_LOCAL_KNOWLEDGE=./knowledge_data`，放入自己的 Markdown、TXT 或 JSON 文件并重启。Compose 已将此目录只读挂载。空库查询会返回 `NO_EVIDENCE`。
+打开 [本机网页](http://127.0.0.1:8000)，也可以查看 [API 文档](http://127.0.0.1:8000/docs)。
 
-生产模式下配置 `CHBOT_MODE=production`、`KNOWLEDGE_FILE`、向量索引和模型。`CHBOT_SYSTEM_PROMPT` 可留空。`CHBOT_MEMORY_TOPICS` 为可选的逗号分隔主题，默认没有业务词表。业务技能放在 `local_skills/`。内置模块仅提供通用工具和检索适配。
+| 在对话框输入 | 预期结果 |
+| --- | --- |
+| `/calculator 120 * 20%` | 返回计算结果 `24.0` |
+| `/current-time` | 返回服务所在机器的当前时间 |
+| 如何启动本地服务？ | 空库时提示资料不足，API 返回 `NO_EVIDENCE`。按下一节接入资料后可看到回答和出处 |
 
-[技能扩展](docs/SKILLS.md) · [接口](docs/API.md) · [记忆](docs/LANGGRAPH_MEMORY.md) · [评测](evaluation/README.md) · [隐私边界](docs/PRIVACY.md) · [部署](deployment/api-service/README.md)
+## 接入第一份资料
 
-仅在可信环境中运行。公开服务前设置 `CHBOT_WEB_PASSWORD` 和 `CHBOT_API_KEY`，并配置身份验证和 HTTPS。请勿提交业务数据与凭据。
+本地模式（`CHBOT_MODE=demo`）用 BM25 和词频向量检索资料，直接返回命中的原文或标准答案，无需大模型、API 密钥、GPU 或向量数据库。
 
-## 许可证
+1. 在项目根目录的 `knowledge_data/` 中新建 UTF-8 文件 `start.md`。目录不存在时先创建它。可以用下面的内容练习。
 
-[MIT](LICENSE)
+   ```markdown
+   # 本地启动
+
+   安装依赖并构建网页后，在项目根目录运行 `python main.py` 启动服务。
+   ```
+
+2. 根据启动方式接入目录并重启服务。修改资料后也需要重启，以便重新建立本地索引。
+
+   | 启动方式 | 操作 |
+   | --- | --- |
+   | Docker Compose | 已只读挂载 `./knowledge_data/`。在项目根目录执行 `docker compose restart app` |
+   | 从源码运行 | 若没有 `.env`，把 [`.env.example`](.env.example) 复制为 `.env`。将其中的 `CHBOT_LOCAL_KNOWLEDGE=` 改为 `CHBOT_LOCAL_KNOWLEDGE=./knowledge_data`，停止原服务后重新执行 `python main.py` |
+
+3. 在「知识库」中搜索「本地启动」，或重新提问「如何启动本地服务？」。回答中应出现 `python main.py`，展开「参考资料」可看到 `start.md`。
+
+本地模式支持 Markdown、TXT 和[指定格式的 JSON 问答](deployment/api-service/README.md#二导入资料)。如果仍然提示资料不足，检查文件是否有正文、`.env` 是否放在项目根目录，以及资料目录是否指向**文件夹**。
+
+## 按需配置
+
+下表列出的功能都可以按需启用。源码运行时将要改的设置写入项目根目录的 `.env`，保留其他默认值即可。修改环境变量后重启服务。
+
+| 想实现的功能 | 需要自己准备的内容 |
+| --- | --- |
+| 更换知识库 | 准备已获授权的文档。本地模式设置 `CHBOT_LOCAL_KNOWLEDGE`，生产模式设置 `KNOWLEDGE_FILE` |
+| 自定义身份和回答规则 | `CHBOT_SYSTEM_PROMPT` 默认为空，留空时不发送系统消息。它仅在调用对话模型时生效，本地摘录和工具结果不会被改写 |
+| 使用向量检索与模型生成 | 按[生产部署指南](deployment/api-service/README.md)设置 `CHBOT_MODE=production`，准备 Milvus 或 Milvus Lite、本地嵌入模型和对话模型。启用 BGE 重排还需本地重排模型 |
+| 添加技能和限制权限 | 在 `local_skills/<技能名>/SKILL.md` 编写技能，按需设置技能黑名单、工具权限与拒答规则。见[技能指南](docs/SKILLS.md) |
+| 跨进程保留短期会话 | Compose 已包含 Redis。源码版可自行启动 Redis，设置 `CHBOT_REDIS_ENABLED=true` 和 `CHBOT_REDIS_URL`。`CHBOT_MEMORY_TOPICS` 是可选的主题词表 |
+| 分析图片 | 单独部署 [OCR 和视觉模型服务](services/vision/README.md)，在主服务设置 `CHBOT_VISION_ENABLED=true` 和 `VISION_API_BASE_URL`。启用鉴权时，两端配置相同的 `VISION_API_KEY` |
+| 连接 MCP 客户端 | 执行 `python -m pip install -r requirements-agent.txt`。设置 `CHBOT_API_BASE_URL`，如已启用鉴权再填 `CHBOT_API_KEY`。见 [MCP 接入说明](integrations/README.md) |
+
+使用模型时，先按[部署指南](deployment/api-service/README.md#一准备环境)设置 `EMBEDDING_MODEL_PATH` 和向量库连接。再根据 `CHBOT_PROVIDER` 选择一组配置。
+
+- `ollama` 使用 `OLLAMA_BASE_URL` 和 `OLLAMA_MODEL`，先在目标服务上准备好同名模型。
+- `openai` 使用 `CHBOT_OPENAI_BASE_URL`、`CHBOT_OPENAI_MODEL` 和 `CHBOT_OPENAI_API_KEY`，由你选用的兼容服务提供。模型服务的密钥与保护 chbot 自身接口的 `CHBOT_API_KEY` 分开配置。
+
+根目录的 [`compose.yaml`](compose.yaml) 启动本地模式，只传入其中列出的环境变量。要切换到生产模式，请按部署指南准备完整依赖和服务。仅修改 `.env` 中的 `CHBOT_MODE` 不会改变该 Compose 文件的配置。
+
+**保护自己的数据。** 将密钥保存在本机 `.env`，私有资料、技能和运行数据分别放在 `knowledge_data/`、`local_skills/` 和 `data/`。这些路径已由 Git 忽略。使用远程模型前确认资料允许外发。对外开放前请设置独立的 `CHBOT_WEB_PASSWORD` 和 `CHBOT_API_KEY`，并配置 HTTPS 与访问控制。详见[数据边界](docs/PRIVACY.md)。
+
+## 源码导读
+
+建议从一条提问开始，按下面的顺序跟读。
+
+1. [React 对话页](web/src/Conversation.tsx) 发出请求，[FastAPI 接口](app/service_api.py) 通过 SSE 返回进度、回答片段和来源。
+2. [LangGraph 工作流](app/agent.py) 检查输入、恢复上下文，再选择检索或工具。阅读[技能注册表](app/skills.py)可了解动态发现和按需加载。
+3. [混合检索](rag/hybrid_search.py) 使用加权 RRF 合并召回结果，支持精确匹配、重排、子块召回与父块恢复。[回答模块](app/answers.py) 负责整理证据和引用。
+4. [三层记忆](docs/LANGGRAPH_MEMORY.md) 说明 State、Redis 和 SQLite 如何分工。[评测指南](evaluation/README.md) 介绍如何在本机生成合成测试输入，验证检索和回答。
+
+[HTTP 接口](docs/API.md) · [贡献与测试](CONTRIBUTING.md) · [MIT 许可证](LICENSE)
